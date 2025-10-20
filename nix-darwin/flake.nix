@@ -38,6 +38,7 @@
           pkgs.clang
           pkgs.devbox
           pkgs.kind
+          pkgs.vscode
         ];
       homebrew = {
           enable = true;

@@ -93,6 +93,7 @@ alias ll="ls -l --color"
 alias lla="ls -la --color"
 alias k="kubectl"
 alias kc="kubectx"
+alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 
 # Shell integrations
 eval "$(fzf --zsh)"
