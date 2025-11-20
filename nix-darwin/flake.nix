@@ -13,54 +13,58 @@
       # $ nix-env -qaP | grep wget
       environment.systemPackages =
         [
-          pkgs.mkalias
-          pkgs.vim
-          pkgs.neovim
-          pkgs.packer
-          pkgs.terraform
-          pkgs.nodejs_24
-          pkgs.docker
-          pkgs.jq
-          pkgs.go
-          pkgs.zig
-          pkgs.tmux
-          pkgs.lazydocker
-          pkgs.stow
-          pkgs.fzf
-          pkgs.ripgrep
-          pkgs.lua54Packages.luarocks
-          pkgs.lua
-          pkgs.lazygit
-          pkgs.glfw
-          pkgs.pkg-config
-          pkgs.zellij
-          pkgs.cmake
           pkgs.clang
+          pkgs.cmake
           pkgs.devbox
+          pkgs.docker
+          pkgs.fzf
+          pkgs.glfw
+          pkgs.go
+          pkgs.jq
           pkgs.kind
+          pkgs.lazydocker
+          pkgs.lazygit
+          pkgs.lua
+          pkgs.lua54Packages.luarocks
+          pkgs.mkalias
+          pkgs.neovim
+          pkgs.nodejs_24
+          pkgs.packer
+          pkgs.pkg-config
+          pkgs.ripgrep
+          pkgs.stow
+          pkgs.terraform
+          pkgs.tmux
+          pkgs.vim
           pkgs.vscode
+          pkgs.zellij
+          pkgs.zig
+          pkgs.cargo
         ];
       homebrew = {
           enable = true;
           brews = [
-            "mas"
-            "zoxide"
-            "sdl2"
-            "sdl2_mixer"
-            "sdl2_ttf"
-            "sdl2_image"
-            "sdl2_gfx"
-            "sdl2_net"
             "btop"
+            "gh"
+            "mas"
             "opencode"
+            "sdl2"
+            "sdl2_gfx"
+            "sdl2_image"
+            "sdl2_mixer"
+            "sdl2_net"
+            "sdl2_ttf"
+            "zoxide"
+	        "odin"
+            "golangci-lint"
           ];
           taps = [
             "sst/tap"
           ];
           casks = [
+            "blender"
             "ghostty"
             "obsidian"
-            "blender"
           ];
           onActivation.cleanup = "zap";
           onActivation.autoUpdate = true;
@@ -89,14 +93,14 @@
       configuration
       nix-homebrew.darwinModules.nix-homebrew
       {
-          nix-homebrew = {
-            enable = true;
-            enableRosetta = true;
-            user = "mcfalljb";
-            autoMigrate = true;
-          };
-        }
-      ];
+       nix-homebrew = {
+         enable = true;
+         enableRosetta = true;
+         user = "mcfalljb";
+         autoMigrate = true;
+        };
+       }
+     ];
 
     };
     darwinPackages = self.darwinConfigurations."mcfalljb".pkgs;
