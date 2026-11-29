@@ -1,0 +1,36 @@
+{
+  "cleanupPeriodDays": 3650,
+  "env": {
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-sonnet-4-6",
+    "ENABLE_TOOL_SEARCH": "true",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "500000"
+  },
+  "model": "opus",
+  "enabledPlugins": {
+    "gopls-lsp@claude-plugins-official": true,
+    "agent-browse@browserbase": true,
+    "context7@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "compound-engineering@compound-engineering-plugin": true
+  },
+  "extraKnownMarketplaces": {
+    "compound-engineering-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "EveryInc/compound-engineering-plugin"
+      }
+    }
+  },
+  "spinnerTipsEnabled": true,
+  "effortLevel": "high",
+  "modelSettings": {
+    "claude-fable-5-1": { "effortLevel": "medium" },
+    "claude-opus-5-5": { "effortLevel": "high" },
+    "claude-fable-5-2": { "effortLevel": "high" }
+  },
+  "autoCompactWindow": 500000,
+  "tui": "fullscreen",
+  "autoMemoryEnabled": false,
+  "agentPushNotifEnabled": true
+}

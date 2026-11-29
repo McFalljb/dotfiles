@@ -1,0 +1,6 @@
+{
+  "packs": [
+    { "repo": "mattpocock/skills", "note": "Engineering & workflow skills (tdd, grilling, diagnosing-bugs, code-review, etc.)" },
+    { "repo": "vercel-labs/skills", "skill": "find-skills", "note": "Skill discovery" }
+  ]
+}

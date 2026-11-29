@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Verifies that public agent setup files in dotfiles contain zero secrets,
+# credentials, personal emails, device IDs, or hardcoded home directory paths.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+TARGETS=(setup-agents.sh agents)
+FAIL=0
+
+check_pattern() {
+	local label="$1" pattern="$2"
+	local hits
+	hits="$(grep -rnE --exclude="check-public.sh" --exclude-dir=".git" "$pattern" "${TARGETS[@]}" || true)"
+	if [ -n "$hits" ]; then
+		echo "FAIL [$label]:" >&2
+		echo "$hits" >&2
+		FAIL=1
+	fi
+}
+
+# Forbidden filenames under agents/
+BAD_FILES="$(find agents -maxdepth 4 \( -name "auth.json" -o -name ".credentials.json" -o -name "*.env" -o -name ".env*" -o -name "*.pem" -o -name "*.key" -o -name "*token*" \) 2>/dev/null || true)"
+if [ -n "$BAD_FILES" ]; then
+	echo "FAIL [forbidden credential filename]:" >&2
+	echo "$BAD_FILES" >&2
+	FAIL=1
+fi
+
+check_pattern "API key / token" '(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY)'
+check_pattern "hardcoded home path" '(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)'
+check_pattern "machine deviceId" '"deviceId"[[:space:]]*:'
+check_pattern "email address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+
+if [ "$FAIL" -ne 0 ]; then
+	exit 1
+fi
+echo "check-public: ok (no secrets, credentials, emails, deviceIds, or hardcoded home paths)"

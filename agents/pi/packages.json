@@ -1,0 +1,26 @@
+{
+  "recommended": [
+    {
+      "name": "pi-subagents",
+      "spec": "npm:pi-subagents@0.84.0",
+      "entry": {
+        "source": "npm:pi-subagents@0.84.0",
+        "prompts": [
+          "!prompts/parallel-review.md",
+          "!prompts/review-loop.md",
+          "!prompts/parallel-cleanup.md"
+        ]
+      }
+    },
+    { "name": "pi-ask-user", "spec": "npm:pi-ask-user@0.17.0" },
+    { "name": "@juicesharp/rpiv-todo", "spec": "npm:@juicesharp/rpiv-todo@2.15.0" },
+    { "name": "@juicesharp/rpiv-btw", "spec": "npm:@juicesharp/rpiv-btw@2.15.0" },
+    { "name": "pi-web-access", "spec": "npm:pi-web-access" },
+    { "name": "pi-intercom", "spec": "npm:pi-intercom" },
+    { "name": "pi-autoresearch", "spec": "npm:pi-autoresearch" }
+  ],
+  "optional": [
+    { "name": "@injaneity/pi-computer-use", "spec": "npm:@injaneity/pi-computer-use" },
+    { "name": "@ff-labs/pi-fff", "spec": "npm:@ff-labs/pi-fff" }
+  ]
+}

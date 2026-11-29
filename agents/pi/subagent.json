@@ -1,0 +1,6 @@
+{
+  "asyncWidget": false,
+  "inlineToolDisplay": "summary",
+  "timeoutMs": 2147483647,
+  "toolActivation": "eager"
+}

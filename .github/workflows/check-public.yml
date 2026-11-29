@@ -1,0 +1,16 @@
+name: Check public agent config
+
+on:
+  push:
+    branches: [main]
+    paths: ["agents/**", "setup-agents.sh", ".github/workflows/check-public.yml"]
+  pull_request:
+    paths: ["agents/**", "setup-agents.sh", ".github/workflows/check-public.yml"]
+
+jobs:
+  check-public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n setup-agents.sh && bash -n agents/check-public.sh
+      - run: ./agents/check-public.sh

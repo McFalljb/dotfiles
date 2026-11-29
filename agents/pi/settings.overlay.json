@@ -1,0 +1,19 @@
+{
+  "theme": "system",
+  "hideThinkingBlock": false,
+  "defaultThinkingLevel": "xhigh",
+  "compaction": {
+    "modelOverrides": {
+      "claude-bridge/claude-opus-5-5": { "reserveTokens": 600000 },
+      "claude-bridge-work/claude-opus-5-5": { "reserveTokens": 600000 },
+      "antigravity/gemini-4-neon": { "reserveTokens": 600000 },
+      "antigravity-personal/gemini-4-neon": { "reserveTokens": 600000 }
+    }
+  },
+  "subagents": {
+    "agentOverrides": {
+      "deckhand.reviewer": { "model": "claude-bridge/claude-opus-5-5:medium" },
+      "deckhand.simplifier": { "model": "claude-bridge/claude-opus-5-5:medium" }
+    }
+  }
+}
