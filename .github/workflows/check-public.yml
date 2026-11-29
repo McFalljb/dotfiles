@@ -1,16 +1,24 @@
-name: Check public agent config
+name: Check public dotfiles & agent config
 
 on:
   push:
     branches: [main]
-    paths: ["agents/**", "setup-agents.sh", ".github/workflows/check-public.yml"]
   pull_request:
-    paths: ["agents/**", "setup-agents.sh", ".github/workflows/check-public.yml"]
 
 jobs:
-  check-public:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n setup-agents.sh && bash -n agents/check-public.sh
-      - run: ./agents/check-public.sh
+      - name: Syntax-check shell scripts
+        run: |
+          bash -n install.sh build-mac.sh build-linux.sh setup-agents.sh agents/check-public.sh .bashrc
+      - name: Verify public secret/PII hygiene
+        run: ./agents/check-public.sh
+      - name: Dry-run setup-agents.sh in isolated HOME
+        run: |
+          TEST_HOME="$(mktemp -d)"
+          HOME="$TEST_HOME" PI_CODING_AGENT_DIR="$TEST_HOME/.pi/agent" CLAUDE_CONFIG_DIR="$TEST_HOME/.claude" XDG_CONFIG_HOME="$TEST_HOME/.config" ./setup-agents.sh --dry-run --skip-skills
+          HOME="$TEST_HOME" PI_CODING_AGENT_DIR="$TEST_HOME/.pi/agent" CLAUDE_CONFIG_DIR="$TEST_HOME/.claude" XDG_CONFIG_HOME="$TEST_HOME/.config" ./setup-agents.sh --skip-skills
+          HOME="$TEST_HOME" PI_CODING_AGENT_DIR="$TEST_HOME/.pi/agent" CLAUDE_CONFIG_DIR="$TEST_HOME/.claude" XDG_CONFIG_HOME="$TEST_HOME/.config" ./setup-agents.sh --skip-skills
+          rm -rf "$TEST_HOME"

@@ -1,0 +1,24 @@
+# GNU Stow package-local ignore rules (read automatically on first run without polluting $HOME).
+
+^/\.git$
+^/\.git/
+^/\.gitignore$
+^/\.gitmodules$
+^/\.github
+^/\.DS_Store$
+^/\.stow-global-ignore$
+^/\.zshrc\.local$
+
+^/.*\.sh$
+^/agents
+^/nix-linux
+^/nix-darwin
+^/etc
+^/result
+
+.+~
+\#.*\#
+
+^/README.*
+^/LICENSE.*
+^/COPYING.*

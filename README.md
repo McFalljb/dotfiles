@@ -1,55 +1,67 @@
 # Dotfiles
 
-## Agent Setup (pi, Claude Code, Gemini / Antigravity)
+Portable macOS (`nix-darwin`) and Linux (`home-manager`) system configuration, shell/editor dotfiles (GNU Stow), and personal agent setup (`pi`, Claude Code, Gemini/Antigravity).
 
-Portable personal rules, settings overlays, packages, prompts, and skills live under `agents/` (ignored by `stow`; Deckhand bundles its own core extensions/subagents).
+## Quick Start (New Machine)
 
 ```bash
-~/dotfiles/setup-agents.sh            # idempotent install/sync (backs up existing files)
-~/dotfiles/setup-agents.sh --dry-run  # preview changes without writing
+git clone https://github.com/McFalljb/dotfiles ~/dotfiles
+cd ~/dotfiles
+./install.sh --dry-run   # preview what will be linked/merged
+./install.sh             # stow shell/editor dotfiles + sync personal agent setup
+```
+
+To also apply the Nix system / Home Manager flake in the same pass:
+
+```bash
+./install.sh --with-nix  # macOS (nix-darwin) or Linux (home-manager)
+# or equivalently: ./build-mac.sh / ./build-linux.sh
+```
+
+Useful flags on `./install.sh`:
+- `--only stow|agents|nix` — run just one stage.
+- `--dry-run` — preview Stow, Nix, and agent changes without modifying anything.
+- `--update` — update pinned pi packages and seeded panel configs.
+- `--skip-skills` — skip external `npx skills add` packs.
+- `--optional <pkg>` — include optional pi packages from `agents/pi/packages.json`.
+
+Machine-specific or work-specific shell exports/aliases belong in `~/.zshrc.local` (sourced automatically by `.zshrc`, never committed).
+
+## Agent Setup (pi, Claude Code, Gemini / Antigravity)
+
+Deckhand bundles and updates its own core extensions, subagent roles (`deckhand.*`), and `ATLAS.md`/`chats/AGENTS.md` starters. Everything under `agents/` is the **personal layer outside Deckhand** so every machine stays identical without storing secrets or credentials.
+
+```bash
+~/dotfiles/setup-agents.sh            # idempotent sync (backs up existing files first)
 ~/dotfiles/agents/check-public.sh     # verify zero secrets, PII, or hardcoded home paths
 ```
 
-See [agents/README.md](agents/README.md) for what is synced vs kept local/secret.
+See [agents/README.md](agents/README.md) for the full table of synced files and what stays local.
 
-## Build Macos
+## Nix Operations
 
-### Initial Setup
+### macOS (`nix-darwin`)
 ```bash
-# Install nix-darwin for the first time
-nix run nix-darwin -- switch --flake ~/dotfiles/nix-darwin
-```
+# Initial setup
+sudo nix run nix-darwin -- switch --flake ~/dotfiles/nix-darwin
 
-### Regular Operations
-```bash
-# Update flake inputs
-nix flake update
+# Regular rebuild
+sudo darwin-rebuild switch --flake ~/dotfiles/nix-darwin
 
-# Apply configuration changes
-darwin-rebuild switch --flake ~/dotfiles/nix-darwin
-
-# Build without applying (dry run)
+# Update flake inputs / dry-run build / rollback
+nix flake update --flake ~/dotfiles/nix-darwin
 darwin-rebuild build --flake ~/dotfiles/nix-darwin
-
-# Check what would change
-darwin-rebuild build --flake ~/dotfiles/nix-darwin --show-trace
+sudo darwin-rebuild rollback
 ```
 
-### Debugging & Maintenance
+### Linux (`home-manager`)
 ```bash
-# Rollback to previous generation
-darwin-rebuild rollback
+home-manager switch --flake ~/dotfiles/nix-linux
+```
 
-# List system generations
+### Maintenance
+```bash
 nix-env --list-generations --profile /nix/var/nix/profiles/system
-
-# Garbage collect old generations
 sudo nix-collect-garbage -d
-
-# Check homebrew status (managed by nix-darwin)
-brew list
-brew outdated
-
-# Verify nix-darwin service
-sudo launchctl list | grep nix-daemon
+brew list && brew outdated
 ```

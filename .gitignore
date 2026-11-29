@@ -1,0 +1,16 @@
+# Nix build outputs
+result
+result-*
+
+# OS & editor junk
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Backups & machine-local files (never commit)
+*.bak
+*.bak-*
+.env
+.env.*
+.zshrc.local

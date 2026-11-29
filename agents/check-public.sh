@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Verifies that public agent setup files in dotfiles contain zero secrets,
+# Verifies that public dotfiles scripts & agent setup files contain zero secrets,
 # credentials, personal emails, device IDs, or hardcoded home directory paths.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-TARGETS=(setup-agents.sh agents)
+TARGETS=(install.sh build-mac.sh build-linux.sh setup-agents.sh .zshrc .bashrc agents)
 FAIL=0
 
 check_pattern() {
-	local label="$1" pattern="$2"
+	local label="$1" pattern="$2" allow="${3:-}"
 	local hits
 	hits="$(grep -rnE --exclude="check-public.sh" --exclude-dir=".git" "$pattern" "${TARGETS[@]}" || true)"
+	if [ -n "$allow" ] && [ -n "$hits" ]; then
+		hits="$(printf '%s\n' "$hits" | grep -vE "$allow" || true)"
+	fi
 	if [ -n "$hits" ]; then
 		echo "FAIL [$label]:" >&2
 		echo "$hits" >&2
@@ -29,7 +32,7 @@ if [ -n "$BAD_FILES" ]; then
 fi
 
 check_pattern "API key / token" '(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY)'
-check_pattern "hardcoded home path" '(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)'
+check_pattern "hardcoded home path" '(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)' '/home/linuxbrew/'
 check_pattern "machine deviceId" '"deviceId"[[:space:]]*:'
 check_pattern "email address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 
