@@ -5,60 +5,54 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-if [[ -f "/opt/homebrew/bin/brew" ]] then
-  # If you're using macOS, you'll want this enabled
+# Homebrew (macOS Apple Silicon, Intel, or Linuxbrew)
+if [[ -x "/opt/homebrew/bin/brew" ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
-else
+elif [[ -x "/usr/local/bin/brew" ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+elif [[ -x "/home/linuxbrew/.linuxbrew/bin/brew" ]]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
-# Set the directory we want to store zinit and plugins
+# Zinit plugin manager
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-
-# Download Zinit, if it's not there yet
-if [ ! -d "$ZINIT_HOME" ]; then
-   mkdir -p "$(dirname $ZINIT_HOME)"
-   git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+if [[ ! -d "$ZINIT_HOME" ]]; then
+  mkdir -p "$(dirname "$ZINIT_HOME")"
+  git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 fi
-
-# Source/Load zinit
 source "${ZINIT_HOME}/zinit.zsh"
 
-# Add in Powerlevel10k
+# Prompt
 zinit ice depth=1; zinit light romkatv/powerlevel10k
 
-# Add in zsh plugins
+# Plugins
 zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-history-substring-search
 zinit light zsh-users/zsh-completions
 zinit light zsh-users/zsh-autosuggestions
 zinit light Aloxaf/fzf-tab
 
-# Add in snippets
+# Snippets
 zinit snippet OMZL::git.zsh
 zinit snippet OMZP::git
 zinit snippet OMZP::sudo
-zinit snippet OMZP::archlinux
 zinit snippet OMZP::aws
 zinit snippet OMZP::kubectl
 zinit snippet OMZP::kubectx
 zinit snippet OMZP::command-not-found
+[[ -f /etc/arch-release ]] && zinit snippet OMZP::archlinux
 
-# Load completions
+# Completions
 autoload -Uz compinit && compinit
-
 zinit cdreplay -q
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+# Powerlevel10k config (`p10k configure`)
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
 # Keybindings
 bindkey -e
-# bindkey '^[[1;5A' history-search-backward
-# bindkey '^[[1;5B' history-search-forward
 bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
-# macOS specific bindings
 bindkey '^[OA' history-substring-search-up
 bindkey '^[OB' history-substring-search-down
 bindkey '^[w' kill-region
@@ -86,35 +80,56 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
 zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'ls --color $realpath'
 
 # Aliases
-alias ls='ls --color'
+if ls --color -d . >/dev/null 2>&1; then
+  alias ls='ls --color'
+  alias ll='ls -l --color'
+  alias lla='ls -la --color'
+else
+  alias ls='ls -G'
+  alias ll='ls -lG'
+  alias lla='ls -laG'
+fi
 alias vi='vim'
 alias c='clear'
-alias ll="ls -l --color"
-alias lla="ls -la --color"
-alias k="kubectl"
-alias kc="kubectx"
-alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+alias k='kubectl'
+alias kc='kubectx'
+[[ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ]] && \
+  alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 
-# Shell integrations
-eval "$(fzf --zsh)"
-eval "$(zoxide init --cmd cd zsh)"
+# Shell integrations (guarded so fresh machines don't error)
+command -v fzf >/dev/null 2>&1 && eval "$(fzf --zsh)"
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init --cmd cd zsh)"
 
-export PYENV_ROOT="$HOME/.pyenv"
-export PATH="$PYENV_ROOT/bin:$PATH"
-if command -v pyenv 1>/dev/null 2>&1; then
-  eval "$(pyenv init -)"
-fi
-
-export PATH="/usr/local/opt/grep/libexec/gnubin:$PATH"
+# Language toolchains & PATH
+export EDITOR="${EDITOR:-vim}"
 export NIXPKGS_ALLOW_UNFREE=1
 export NIXPKGS_ALLOW_INSECURE=1
-export TERM=xterm-256color
+[[ -z "${TERM:-}" || "$TERM" == "dumb" ]] && export TERM=xterm-256color
 
-# The next line updates PATH for the Google Cloud SDK.
-if [ -f '/Users/mcfalljb/Downloads/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/mcfalljb/Downloads/google-cloud-sdk/path.zsh.inc'; fi
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d "$PYENV_ROOT/bin" ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+command -v pyenv >/dev/null 2>&1 && eval "$(pyenv init -)"
 
-# The next line enables shell command completion for gcloud.
-if [ -f '/Users/mcfalljb/Downloads/google-cloud-sdk/completion.zsh.inc' ]; then . '/Users/mcfalljb/Downloads/google-cloud-sdk/completion.zsh.inc'; fi
+[[ -d "/usr/local/opt/grep/libexec/gnubin" ]] && export PATH="/usr/local/opt/grep/libexec/gnubin:$PATH"
+[[ -d "/usr/local/go/bin" ]] && export PATH="$PATH:/usr/local/go/bin"
+if command -v go >/dev/null 2>&1; then
+  export PATH="$PATH:$(go env GOPATH)/bin"
+fi
+[[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
+[[ -d "$HOME/.local/bin" ]] && export PATH="$HOME/.local/bin:$PATH"
 
-export PATH=$PATH:/usr/local/go/bin
-export PATH=$PATH:$(go env GOPATH)/bin
+# Google Cloud SDK (Downloads install or Homebrew cask)
+for _gcloud_dir in \
+  "$HOME/Downloads/google-cloud-sdk" \
+  "/opt/homebrew/share/google-cloud-sdk" \
+  "/usr/local/share/google-cloud-sdk"; do
+  if [[ -f "$_gcloud_dir/path.zsh.inc" ]]; then
+    source "$_gcloud_dir/path.zsh.inc"
+    [[ -f "$_gcloud_dir/completion.zsh.inc" ]] && source "$_gcloud_dir/completion.zsh.inc"
+    break
+  fi
+done
+unset _gcloud_dir
+
+# Machine-local overrides (work aliases, project SDKs, etc. — never committed)
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

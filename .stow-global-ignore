@@ -10,6 +10,9 @@ nix-darwin
 etc
 ^/agents$
 ^/\.github$
+^/\.DS_Store$
+^/result$
+^/\.zshrc\.local$
 
 .+~          # emacs backup files
 \#.*\#       # emacs autosave files
