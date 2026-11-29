@@ -1,5 +1,17 @@
 # Dotfiles
 
+## Agent Setup (pi, Claude Code, Gemini / Antigravity)
+
+Portable personal rules, settings overlays, packages, prompts, and skills live under `agents/` (ignored by `stow`; Deckhand bundles its own core extensions/subagents).
+
+```bash
+~/dotfiles/setup-agents.sh            # idempotent install/sync (backs up existing files)
+~/dotfiles/setup-agents.sh --dry-run  # preview changes without writing
+~/dotfiles/agents/check-public.sh     # verify zero secrets, PII, or hardcoded home paths
+```
+
+See [agents/README.md](agents/README.md) for what is synced vs kept local/secret.
+
 ## Build Macos
 
 ### Initial Setup

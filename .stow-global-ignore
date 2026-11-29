@@ -8,6 +8,8 @@
 nix-linux
 nix-darwin
 etc
+^/agents$
+^/\.github$
 
 .+~          # emacs backup files
 \#.*\#       # emacs autosave files
