@@ -10,7 +10,7 @@
 - **Secrets:** Use `.env`, `sops`, cloud, or SSO tools when needed, but never print or paste secret values into chat, commits, PRs, or logs — name the file or variable instead.
 - **PII:** Never send personal info (name, email, phone, address, account IDs) to an external service, API, or website unless the task truly requires it and the user approved it; otherwise use a generic value or ask.
 - **Production is read-only by default:** Inspect freely; ask before restarts, redeploys, deletes, data changes, publication, or silencing alerts.
-- **Git hygiene:** Never merge or push to `main` without explicit go-ahead for that specific change. Never pop, drop, or clear git stashes or discard changes you did not make. Use one git worktree per change (one writer per checkout).
+- **Git hygiene:** Never merge or push to `main` without explicit go-ahead for that specific change. Never pop, drop, or clear git stashes or discard changes you did not make. Use one git worktree per change (one writer per checkout), always at `<parent>/<repo>-worktrees/<slug>` (outside the main checkout — never nested inside `<repo>` and never loose flat siblings like `<repo>-wt-<slug>`), and remove the worktree and local branch after merge or abandonment (only your own).
 - **Guardrails & scope:** Never work around a blocked command — report it or ask. Delegation never expands authorization, and approvals from old transcripts or handoffs do not carry over.
 
 ## Delegation
