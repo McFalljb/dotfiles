@@ -15,6 +15,8 @@ AGENTS="$ROOT/agents"
 AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 GEMINI_DIR="$HOME/.gemini"
+DECKHAND_DIR="${DECKHAND_HOME:-$HOME/Deckhand}"
+SHARED_AGENTS_DIR="$HOME/.agents"
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 case "$XDG_CFG" in /*) ;; *) XDG_CFG="$HOME/.config" ;; esac
 
@@ -157,12 +159,128 @@ seed_file() {
 	fi
 }
 
+# Sync a regular file (never a symlink, so Deckhand's O_NOFOLLOW checks pass),
+# expanding {{HOME}} to this machine's $HOME.
+sync_deckhand_file() {
+	local src="$1" dst="$2"
+	local tmp
+	tmp="$(mktemp)"
+	node - "$src" "$HOME" "$tmp" <<'JS'
+const fs = require("fs");
+const [src, home, out] = process.argv.slice(2);
+const txt = fs.readFileSync(src, "utf8").replaceAll("{{HOME}}", home);
+fs.writeFileSync(out, txt, "utf8");
+JS
+	if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$tmp" "$dst"; then
+		rm -f "$tmp"
+		echo "ok: $dst"
+		return 0
+	fi
+	if [ "$DRY" = 1 ]; then
+		rm -f "$tmp"
+		echo "would sync: $dst from $src"
+		return 0
+	fi
+	mkdir -p "$(dirname "$dst")"
+	if [ -L "$dst" ]; then
+		rm "$dst"
+	elif [ -e "$dst" ]; then
+		cp "$dst" "$dst.bak-$TS"
+		echo "backed up: $dst -> $dst.bak-$TS"
+	fi
+	mv "$tmp" "$dst"
+	chmod 0644 "$dst"
+	echo "synced: $dst"
+}
+
+# Sync a skill directory into a target root as regular files (Deckhand O_NOFOLLOW safe),
+# expanding {{HOME}} inside SKILL.md and preserving executable bits on scripts.
+sync_dir_rendered() {
+	local src="$1" dst="$2"
+	node - "$src" "$dst" "$HOME" "$DRY" <<'JS'
+const fs = require("fs");
+const path = require("path");
+const [srcRoot, dstRoot, home, dryFlag] = process.argv.slice(2);
+const dry = dryFlag === "1";
+let changed = 0;
+let total = 0;
+
+function walk(dir) {
+	for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+		if (ent.name === "__pycache__" || ent.name === ".DS_Store" || ent.name.endsWith(".pyc")) continue;
+		const sp = path.join(dir, ent.name);
+		const rel = path.relative(srcRoot, sp);
+		const dp = path.join(dstRoot, rel);
+		if (ent.isDirectory()) {
+			walk(sp);
+			continue;
+		}
+		if (!ent.isFile()) continue;
+		total++;
+		const st = fs.statSync(sp);
+		const isMd = ent.name.endsWith(".md");
+		const desired = isMd
+			? Buffer.from(fs.readFileSync(sp, "utf8").replaceAll("{{HOME}}", home), "utf8")
+			: fs.readFileSync(sp);
+		let same = false;
+		try {
+			const lst = fs.lstatSync(dp);
+			if (lst.isFile() && Buffer.compare(fs.readFileSync(dp), desired) === 0) same = true;
+		} catch {}
+		if (same) continue;
+		changed++;
+		if (!dry) {
+			fs.mkdirSync(path.dirname(dp), { recursive: true });
+			try {
+				if (fs.lstatSync(dp).isSymbolicLink()) fs.unlinkSync(dp);
+			} catch {}
+			fs.writeFileSync(dp, desired);
+			fs.chmodSync(dp, st.mode & 0o777);
+		}
+	}
+}
+walk(srcRoot);
+if (changed === 0) {
+	console.log(`ok: ${dstRoot} (${total} files)`);
+} else if (dry) {
+	console.log(`would sync: ${dstRoot} (${changed}/${total} file(s))`);
+} else {
+	console.log(`synced: ${dstRoot} (${changed}/${total} file(s))`);
+}
+JS
+}
+
 command -v node >/dev/null || { echo "node is required" >&2; exit 1; }
 
-# 1. Unified global AGENTS.md across pi, Claude Code, and Gemini/Antigravity
+# 1. Unified global AGENTS.md across Deckhand, pi, Claude Code, and Gemini/Antigravity
 link_file "$AGENTS/AGENTS.md" "$AGENT_DIR/AGENTS.md"
 link_file "$AGENT_DIR/AGENTS.md" "$CLAUDE_DIR/CLAUDE.md"
 link_file "$AGENT_DIR/AGENTS.md" "$GEMINI_DIR/AGENTS.md"
+sync_deckhand_file "$AGENTS/AGENTS.md" "$DECKHAND_DIR/instructions/AGENTS.md"
+
+# 1b. Non-built-in custom subagent profiles, skills, and shared toolkits
+for f in "$AGENTS/profiles/"*.md; do
+	[ -f "$f" ] || continue
+	base="$(basename "$f")"
+	sync_deckhand_file "$f" "$DECKHAND_DIR/instructions/agents/$base"
+	if [ "$base" != "blender-artist.md" ]; then
+		sync_deckhand_file "$f" "$SHARED_AGENTS_DIR/$base"
+	fi
+done
+
+for d in "$AGENTS/skills/"*; do
+	[ -d "$d" ] || continue
+	name="$(basename "$d")"
+	if [ "$name" = "find-docs" ]; then
+		sync_dir_rendered "$d" "$SHARED_AGENTS_DIR/skills/$name"
+	else
+		sync_dir_rendered "$d" "$DECKHAND_DIR/skills/$name"
+	fi
+done
+
+if [ -d "$AGENTS/shared/perf" ]; then
+	sync_dir_rendered "$AGENTS/shared/perf" "$SHARED_AGENTS_DIR/shared/perf"
+fi
 
 # 2. Pi packages, settings overlay, panel configs, and custom prompts
 if command -v pi >/dev/null; then

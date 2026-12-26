@@ -1,0 +1,34 @@
+# TigerStyle Runtime Calibration
+
+Read at Step 0 of `tiger-sweep`. Assign one profile **per path or per lane** in `AUDIT.md` (a mixed monorepo with a web backend, CLI scripts, and a UI uses multiple profiles — never force one profile across unrelated runtimes).
+
+TigerStyle's engineering principles are universal; its literal defaults were written for a replicated financial database. Apply the **engineering intent** calibrated to each runtime and language.
+
+## Runtime profiles
+
+| Dimension | 1. Systems / Storage / Trading / Money Engine *(Odin, C, C++, Rust, Go)* | 2. Web Backend / API / Async Worker *(Python, TS/Node, Go, Rust)* | 3. CLI / Script / Batch ETL *(Python, TS, Go, Bash)* | 4. Interactive Desktop App / Game / UI *(Odin, TS/React, C++)* |
+|---|---|---|---|---|
+| **Programmer-bug invariants** | **Fail fast (abort/panic)** in dev, CI, fuzzing, and prod on state corruption; place preconditions before first irreversible side effect, and name recovery (rollback / idempotent restart) for any post-write check. | **Fail fast in dev/CI/tests.** At request/job boundaries in prod: reject the single request/job (`4xx`/`5xx` or dead-letter), rollback txn, emit structured alert — never kill the whole process unless shared process state is corrupted. | **Fail fast with non-zero exit** + clear stderr context; never silently continue past corrupt data or partial failure. | **Fail fast in dev/CI/debug builds.** In release builds on non-corrupting UI/render invariants: log telemetry + recover/skip cleanly so unsaved user work is never lost. Crash only on unrecoverable corruption. |
+| **Operating errors** *(network, disk, DB, malformed input)* | Explicit error return at every boundary; never `assert` on untrusted input, disk full, or peer drops. | Validate at edge (`400`/`422`), canceling timeouts on external I/O, opt-in retries ONLY on proven-idempotent ops at one layer, zero swallowed errors or log-and-continue. | Explicit error handling per stage; same-directory temp file + `fsync` (`F_FULLFSYNC` on macOS) + atomic `rename` so crashes leave zero half-written files. | Explicit recovery UI or retryable feedback; never block main thread on I/O; crash-safe autosave where user edits exist. |
+| **Memory & capacity bounds** | Static/arena/slab allocation with upfront caps; zero hot-path unbounded growth; zero unused padding in binary/wire formats. | Hard caps with explicit hit behavior (reject `413`/`422`, paginate, or backpressure — **never silent truncation**) on body size, SQL `LIMIT max+1`, caches (LRU + byte/entry max), queues, and concurrency fan-out. | Stream large files ($O(\text{chunk})$ RAM); explicit chunk sizes and bounded worker count (`min(cpu_count, N)`) with explicit hit/error behavior. | Bounded per-frame/transient arenas, capped pools, bounded event queues; reserve upfront where peak is known. |
+| **Async & concurrency** | Explicit lock order, single-owner/actor or bounded rings; verify with `-race` / ASan / TSan. | Assume every `await` yields: keep state mutations atomic or re-validate / use DB version/unique constraints after `await`. Propagate `AbortSignal` / `context.Context`. Drain cleanly on `SIGTERM`. | Cap subprocess/HTTP concurrency; clean up temp files and child processes on `SIGINT`/`SIGTERM`. | Keep UI/render thread non-blocking; immutable snapshots or bounded command queues between workers and main thread. |
+| **Style, linters & shell safety** | Follow repo style & strictest compiler warnings (`-Wall -Wextra -Wconversion`, `odin -vet`, `clippy`). Split tangled control flow, never mechanically for a line cap. | Follow repo formatter/linter (`ruff`, `eslint`, `gofmt`). Never fight repo lint rules (e.g. `collapsible-if`, `no-else-return`). | Use `shellcheck` on shell scripts. Treat adding `set -euo pipefail` as a **behavioral** change requiring a per-command exit-code audit (`grep -c`, `((i++))`, pipelines) + test. Never rewrite portable POSIX/BSD short flags to GNU-only long flags (breaks macOS). | Follow repo style; separate state transitions from view/render helpers; zero cosmetic rename churn. |
+
+## Language assert & crash mechanics (check before adding any assert/throw/panic!)
+
+| Language | Trap if used naively | Safe calibrated mechanism |
+|---|---|---|
+| **Python** | `assert` is **completely stripped under `python -O`**! | Use `assert` only for dev/test checks; use explicit `if not cond: raise ...` for every production invariant. |
+| **C / C++** | `assert()` is stripped under `NDEBUG` — **any side effect inside it disappears**! | Keep assertions side-effect-free; use explicit always-on check + error return/abort for production invariants. |
+| **Odin** | `assert` is stripped under `-disable-assert`! | Use `ensure` (or explicit check + error return) when an invariant must stay active in release builds. |
+| **JS / TS (Node)** | An uncaught `throw` inside a timer, stream, or `EventEmitter` callback **crashes the entire Node process**, bypassing Express/Fastify error middleware! | Catch/route async callback errors through the request/stream error handler; never assume `throw` stays request-scoped. |
+| **Go** | A `panic` inside a spawned goroutine **kills the entire process** — HTTP `recover()` middleware cannot catch it! | Return `error` values across goroutines (`errgroup`); reserve `panic` for startup/impossible corruption before side effects. |
+| **Rust** | `panic!` while holding a `std::sync::Mutex` **poisons the mutex** for all later requests; `debug_assert!` is stripped in release builds, and integer arithmetic **wraps silently** in release builds! | Prefer `Result` over `unwrap()`/`expect()`; use `checked_*` / `saturating_*` arithmetic on bounds/money; never panic while holding a lock or mid-mutation; use always-on checks (not `debug_assert!`) for prod invariants. |
+
+## Non-negotiable guardrails against dogma
+
+- **Preconditions before side effects; explicit recovery after:** place precondition checks before the first irreversible side effect; any postcondition or post-read check that can fire after an irreversible side effect must specify its recovery (transaction rollback, crash + idempotent restart, or compensating action) and never silently continue.
+- **Never assert on untrusted input in a way that creates remote crash / DoS** — untrusted input is an operating error (validate and reject), never a programmer bug.
+- **Never silently truncate data** when adding a bound (`LIMIT`, max iterations, queue cap) — reject loudly (`max + 1`), paginate to completion, or apply backpressure.
+- **Never reformat untouched files, fight repo linters, or break public APIs** without explicit approval in `AUDIT.md`.
+- **Never add hot-loop I/O, allocations, or $O(N^2)$ scans inside assertions** — keep heavy invariant checks on the control plane / batch boundary or dev/test builds.
