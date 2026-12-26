@@ -21,7 +21,10 @@ Useful flags:
 
 | Source | Target | Method |
 |---|---|---|
-| `agents/AGENTS.md` | `~/.pi/agent/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/AGENTS.md` | Symlink (backs up non-symlink files) |
+| `agents/AGENTS.md` | `~/Deckhand/instructions/AGENTS.md`, `~/.pi/agent/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/AGENTS.md` | Rendered regular file for Deckhand (`O_NOFOLLOW`-safe); symlinks for standalone harnesses |
+| `agents/profiles/*.md` | `~/Deckhand/instructions/agents/` (and `~/.agents/` for specialist artist profiles) | Rendered regular files (`{{HOME}}` expanded to this machine's `$HOME`) |
+| `agents/skills/*` | `~/Deckhand/skills/` (`find-docs` → `~/.agents/skills/find-docs`) | Rendered regular files (`{{HOME}}` expanded in `SKILL.md`, script modes preserved) |
+| `agents/shared/perf/` | `~/.agents/shared/perf/` | Regular files (shared benchmark/protocol kit for `perf-swarm` & `perf-autoresearch`) |
 | `agents/pi/packages.json` | `~/.pi/agent/settings.json` (`packages`) | `pi install` + prompt-filter sync |
 | `agents/pi/settings.overlay.json` | `~/.pi/agent/settings.json` | Deep JSON merge (preserves `deviceId`, local packages, etc.) |
 | `agents/pi/subagent.json` | `~/.pi/agent/extensions/subagent/config.json` | Deep JSON merge (`toolActivation: "eager"`, compact widgets) |
@@ -29,12 +32,13 @@ Useful flags:
 | `agents/pi/prompts/*.md` | `~/.pi/agent/prompts/` | Symlink |
 | `agents/claude/settings.overlay.json` | `~/.claude/settings.json` | Deep JSON merge (preserves local hooks & machine overrides) |
 | `agents/claude/skills/*` | `~/.claude/skills/` | Symlink |
-| `agents/skills.json` | `~/.agents/skills/` (via `npx skills`) | Optional skill packs |
+| `agents/skills.json` | `~/.agents/skills/` (via `npx skills`) | External skill packs (`mattpocock/skills`, `vercel-labs/skills`) |
 
 ## What is NEVER stored here
 
 - Credentials / auth (`~/.pi/agent/auth.json`, `~/.claude/.credentials.json`, API keys, tokens)
-- Machine-local state (`deviceId`, session logs, `history.jsonl`, local checkout paths)
-- Private notes / memory (`~/pi-desk/memory/`)
+- Machine-local state (`deviceId`, session logs, `history.jsonl`, local checkout paths, `__pycache__`)
+- Private notes, memory, jobs, plans, or scratch (`~/Deckhand/memory/`, `~/Deckhand/jobs/`, `~/Deckhand/plans/`, `~/Deckhand/scratch/`)
+- Deckhand built-in roles (`worker`, `reviewer`, `researcher`, `simplifier`) and built-in skills (`delegate`, `adversarial-review`, `research`, `simplify`, `worktree-discipline`, `peer`, `deckhand-desk`)
 
 Run `./agents/check-public.sh` before committing (also enforced in GitHub Actions) to verify zero secrets, emails, `deviceId`s, or hardcoded home paths leak into this public repo.

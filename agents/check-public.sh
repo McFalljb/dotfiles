@@ -24,17 +24,18 @@ check_pattern() {
 }
 
 # Forbidden filenames under agents/
-BAD_FILES="$(find agents -maxdepth 4 \( -name "auth.json" -o -name ".credentials.json" -o -name "*.env" -o -name ".env*" -o -name "*.pem" -o -name "*.key" -o -name "*token*" \) 2>/dev/null || true)"
+BAD_FILES="$(find agents -maxdepth 6 \( -name "auth.json" -o -name ".credentials.json" -o -name "*.env" -o -name ".env*" -o -name "*.pem" -o -name "*.key" -o -name "*token*" -o -name "*.pyc" -o -name "__pycache__" -o -name "*.bak-*" -o -name ".DS_Store" \) 2>/dev/null || true)"
 if [ -n "$BAD_FILES" ]; then
-	echo "FAIL [forbidden credential filename]:" >&2
+	echo "FAIL [forbidden credential or cache filename]:" >&2
 	echo "$BAD_FILES" >&2
 	FAIL=1
 fi
 
 check_pattern "API key / token" '(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY)'
-check_pattern "hardcoded home path" '(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)' '/home/linuxbrew/'
+check_pattern "hardcoded home path" '(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)' '(/home/linuxbrew/|C:/Users/\.\.\.)'
 check_pattern "machine deviceId" '"deviceId"[[:space:]]*:'
-check_pattern "email address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+check_pattern "email address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' '(test@example\.com|Hero@Run\.fbx)'
+check_pattern "private vault folders" '(Library/Health-and-Life|Library/Fiction|Daily-Quick-Notes|/Workouts/)'
 
 if [ "$FAIL" -ne 0 ]; then
 	exit 1

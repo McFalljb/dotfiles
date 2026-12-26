@@ -1,0 +1,9 @@
+{
+  "about": "Default subagent models for perf-autoresearch and perf-swarm. Edit here to change models globally, or override per run with --model-<role> flags.",
+  "worker": "claude-bridge/claude-opus-5-6:high",
+  "researcher": "claude-bridge/claude-opus-5-6:high",
+  "reviewer": "claude-bridge/claude-opus-5-6:high",
+  "reviewer_alt": "antigravity/gemini-4-neon:high",
+  "look_reviewer": "claude-bridge/claude-opus-5-6:high",
+  "simplifier": "claude-bridge/claude-opus-5-6:high"
+}

@@ -25,9 +25,15 @@
   "spinnerTipsEnabled": true,
   "effortLevel": "high",
   "modelSettings": {
-    "claude-fable-5-1": { "effortLevel": "medium" },
-    "claude-opus-5-5": { "effortLevel": "high" },
-    "claude-fable-5-2": { "effortLevel": "high" }
+    "claude-fable-5-1": {
+      "effortLevel": "medium"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "high"
+    }
   },
   "autoCompactWindow": 500000,
   "tui": "fullscreen",
