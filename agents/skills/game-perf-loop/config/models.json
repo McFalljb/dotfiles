@@ -1,0 +1,9 @@
+{
+  "about": "Default cross-provider subagent models for game-perf-loop. Override any role per run via --model-<role>.",
+  "worker": "claude-bridge/claude-opus-5-6:high",
+  "researcher": "claude-bridge/claude-opus-5-6:high",
+  "reviewer": "openai-codex/gpt-6.3-astra:high",
+  "reviewer_alt": "antigravity/gemini-4-neon:high",
+  "look_reviewer": "antigravity/gemini-4-neon:high",
+  "simplifier": "claude-bridge/claude-opus-5-6:high"
+}

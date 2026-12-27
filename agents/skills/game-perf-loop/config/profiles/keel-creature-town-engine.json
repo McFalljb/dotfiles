@@ -1,0 +1,139 @@
+{
+  "profile": "keel-creature-town-engine",
+  "about": "Optimize the Keel engine (writer = keel worktree) measured by an isolated Creature Town slice island tour across day/night/weather conditions.",
+  "mode": "engine",
+  "companion_env": "CREATURE_TOWN_DIR",
+  "companion_rel": "../projects/creature-town",
+  "default_quality": "Ultra",
+  "lock": "/tmp/keel-perf.lock",
+  "display_hz": 120,
+  "platforms": {
+    "native": {
+      "qualities": ["Low", "Medium", "High", "Ultra"],
+      "conditions": ["day_clear", "night_clear", "day_rain", "night_rain"],
+      "optional_conditions": ["dusk_clear", "day_storm"],
+      "output": "2560x1440",
+      "gpu_weight": 1.0,
+      "bench": {
+        "cmd": "ISLAND_BENCH_RUNS={run_dir}/bench {isolated_game}/tools/island_bench.sh --keel {isolated_keel} --project {isolated_game} --quality {quality} --conditions {conditions} --output {output} --pacing uncapped",
+        "rerun_cmd": "ISLAND_BENCH_RUNS={run_dir}/bench {isolated_game}/tools/island_bench.sh --keel {isolated_keel} --project {isolated_game} --quality {quality} --conditions {conditions} --output {output} --pacing uncapped --skip-build",
+        "report_cmd": "if [ -f {isolated_game}/tools/bench_report.py ] && [ -f {bench_out}/frames.rows ]; then python3 {isolated_game}/tools/bench_report.py {bench_out} --out {bench_out} >/dev/null; fi",
+        "out": "{run_dir}/bench/latest",
+        "repeats": 2
+      }
+    },
+    "web": null
+  },
+  "score": {
+    "steady_mode": "max",
+    "w_tail": 0.3,
+    "budget_ms": 20.0,
+    "deadband_pct": 1.5,
+    "clock_pct": 6.0,
+    "min_headroom": 1.1,
+    "max_thermal": "fair",
+    "max_repeat_spread_pct": 6.0,
+    "wait_phases": ["gpu wait", "drawable wait"]
+  },
+  "gate": {
+    "condition_pct": 5.0,
+    "condition_ms": 0.25,
+    "segment_pct": 8.0,
+    "segment_ms": 0.4,
+    "cpu_headroom_ratio": 0.75,
+    "pmax_pct": 10.0,
+    "pmax_ms": 1.0,
+    "hitch_add_per_10k": 25,
+    "hitch_pct": 25.0,
+    "pass_mode": "flag",
+    "pass_pct": 5.0,
+    "pass_ms": 0.25,
+    "rss_flag_pct": 5.0,
+    "rss_flag_mb": 50.0,
+    "rss_fail_pct": 15.0,
+    "rss_fail_mb": 150.0,
+    "vram_flag_pct": 5.0,
+    "vram_flag_mb": 64.0,
+    "vram_fail_pct": 15.0,
+    "vram_fail_mb": 192.0,
+    "boot_fail_pct": 15.0,
+    "boot_fail_ms": 500.0,
+    "counts_fail": [],
+    "counts_flag": [
+      "draws",
+      "instances",
+      "mesh_instances",
+      "foliage_instances",
+      "grass_blades",
+      "shadow_instances",
+      "lights",
+      "particles",
+      "chunks_live"
+    ],
+    "counts_pct": 2.0
+  },
+  "quiet": {
+    "max_load": 8.0,
+    "forbid_procs": ["keel"],
+    "wait_s": 900,
+    "between_wait_s": 45,
+    "require_ac": true
+  },
+  "checks": {
+    "test_cmd": "cd {worktree} && devbox run test --changed main",
+    "portability_cmd": "cd {worktree} && devbox run check"
+  },
+  "visual": {
+    "mode": "quality-bar",
+    "capture_cmd": "{scripts}/capture_keel_game.sh --keel {isolated_keel} --game {isolated_game} --scene {scene} --quality {quality} --shot-dir {shot_dir} --views \"{views}\" --slots \"{slots}\"",
+    "scene": "slice",
+    "views": ["village", "river_foam", "tarn_fog", "cove", "north_ridge"],
+    "slots": ["1300:clear", "2300:clear", "1330:rain"],
+    "noise_mult": 3.0,
+    "dssim_floor": 0.008,
+    "tile_floor": 0.06,
+    "shift_floor": 0.015,
+    "catastrophic_dssim": 0.35,
+    "art_direction": "Creature Town is a cozy stylized 3D island game: crisp silhouettes, lush grounded grass and foliage, legible stylized water and foam, warm evening lamps, soft atmospheric fog, and clear rain/storm readability. Higher visual quality or minor bar-holding differences are welcome; blur, pop-in, missing grass/props/particles, shadow acne, banding, or washed-out lighting are rejections."
+  },
+  "protected": [
+    "bench/**",
+    "tests/bench/**",
+    "scripts/perf-*.sh",
+    "scripts/counts-*",
+    "engine/app/bench.odin",
+    "engine/dev/bench*.odin",
+    "**/tunables.json",
+    "engine/app/settings.odin",
+    "engine/app/tunables.odin",
+    "engine/app/dynres.odin",
+    "**/island_bench.*",
+    "**/bench_report.py",
+    "**/look_views.sh",
+    "**/look_measure.py"
+  ],
+  "vendor": ["third_party/**"],
+  "anticheat": {
+    "fail_patterns": [
+      "\\bBENCH\\b",
+      "is_bench",
+      "bench_mode",
+      "KEEL_BACKGROUND",
+      "bench_output"
+    ],
+    "flag_patterns": [
+      "render_scale",
+      "dynres",
+      "lod_bias",
+      "quality",
+      "fps_cap",
+      "getenv",
+      "max_draw|cull_dist|far_dist"
+    ]
+  },
+  "prior_art": [
+    "{worktree}/docs/research",
+    "{worktree}/docs/systems/perf.md",
+    "{worktree}/docs/systems/rendering.md"
+  ]
+}

@@ -23,8 +23,7 @@ Useful flags:
 |---|---|---|
 | `agents/AGENTS.md` | `~/Deckhand/instructions/AGENTS.md`, `~/.pi/agent/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/AGENTS.md` | Rendered regular file for Deckhand (`O_NOFOLLOW`-safe); symlinks for standalone harnesses |
 | `agents/profiles/*.md` | `~/Deckhand/instructions/agents/` (and `~/.agents/` for specialist artist profiles) | Rendered regular files (`{{HOME}}` expanded to this machine's `$HOME`) |
-| `agents/skills/*` | `~/Deckhand/skills/` (`find-docs` → `~/.agents/skills/find-docs`) | Rendered regular files (`{{HOME}}` expanded in `SKILL.md`, script modes preserved) |
-| `agents/shared/perf/` | `~/.agents/shared/perf/` | Regular files (shared benchmark/protocol kit for `perf-swarm` & `perf-autoresearch`) |
+| `agents/skills/*` | `~/Deckhand/skills/` (`find-docs` → `~/.agents/skills/find-docs`) | Rendered regular files (`{{HOME}}` expanded in `SKILL.md`, script modes preserved; includes self-contained `game-perf-loop`) |
 | `agents/pi/packages.json` | `~/.pi/agent/settings.json` (`packages`) | `pi install` + prompt-filter sync |
 | `agents/pi/settings.overlay.json` | `~/.pi/agent/settings.json` | Deep JSON merge (preserves `deviceId`, local packages, etc.) |
 | `agents/pi/subagent.json` | `~/.pi/agent/extensions/subagent/config.json` | Deep JSON merge (`toolActivation: "eager"`, compact widgets) |

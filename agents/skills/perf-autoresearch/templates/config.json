@@ -1,6 +1,0 @@
-{
-  "workingDir": "/absolute/path/to/<repo>-worktrees/<session>",
-  "maxIterations": 25,
-  "compactAtPercent": 60,
-  "compactEvery": 8
-}

@@ -258,7 +258,7 @@ link_file "$AGENT_DIR/AGENTS.md" "$CLAUDE_DIR/CLAUDE.md"
 link_file "$AGENT_DIR/AGENTS.md" "$GEMINI_DIR/AGENTS.md"
 sync_deckhand_file "$AGENTS/AGENTS.md" "$DECKHAND_DIR/instructions/AGENTS.md"
 
-# 1b. Non-built-in custom subagent profiles, skills, and shared toolkits
+# 1b. Non-built-in custom subagent profiles and skills
 for f in "$AGENTS/profiles/"*.md; do
 	[ -f "$f" ] || continue
 	base="$(basename "$f")"
@@ -277,10 +277,6 @@ for d in "$AGENTS/skills/"*; do
 		sync_dir_rendered "$d" "$DECKHAND_DIR/skills/$name"
 	fi
 done
-
-if [ -d "$AGENTS/shared/perf" ]; then
-	sync_dir_rendered "$AGENTS/shared/perf" "$SHARED_AGENTS_DIR/shared/perf"
-fi
 
 # 2. Pi packages, settings overlay, panel configs, and custom prompts
 if command -v pi >/dev/null; then
