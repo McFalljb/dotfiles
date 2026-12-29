@@ -20,5 +20,6 @@
 \#.*\#
 
 ^/README.*
+^/testing\.md$
 ^/LICENSE.*
 ^/COPYING.*

@@ -1,7 +1,7 @@
 ---
 name: verification-audit
 description: "Use when designing checks for a non-trivial contract or pruning a slow, brittle or redundant test suite."
-version: 5
+version: 6
 created_by: agent
 status: active
 locked: false
@@ -12,7 +12,7 @@ last_used_ts: 0
 
 # Verification audit
 
-Open the relevant section of the [verification handbook](handbook.md) beside this file for method selection, worked examples, speed budgets or pruning evidence.
+The [testing standard](https://github.com/McFalljb/dotfiles/blob/main/testing.md) is the complete, standalone policy for repository adoption. Adopt it only on explicit request. For an audit, use the [verification handbook](handbook.md) beside this file as a worked companion for method selection, speed budgets and pruning evidence.
 
 1. **Write the contract.** Before reading internals, use requirements to name the public action, expected result, side effects and what must survive refusal. Reproduce reported bugs first.
 2. **Choose a check.** Name the fault it should catch. Use a direct example, general property, small reference comparison or a real integration journey where the risk crosses components. Bind formal checks to implementation traces or outputs in CI. Put cheap invariants at writes; run expensive `check()` verifiers automatically in tests and simulations.

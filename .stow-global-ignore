@@ -18,5 +18,6 @@ etc
 \#.*\#       # emacs autosave files
 
 ^/README.*
+^/testing\.md$
 ^/LICENSE.*
 ^/COPYING

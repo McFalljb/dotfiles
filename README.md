@@ -38,6 +38,16 @@ Deckhand bundles and updates its own core extensions, subagent roles (`deckhand.
 
 See [agents/README.md](agents/README.md) for the full table of synced files and what stays local.
 
+## Adopt the testing standard in another repository
+
+[testing.md](testing.md) is the complete, standalone standard. The [verification handbook](agents/skills/verification-audit/handbook.md) is a worked companion, not a prerequisite. No dotfiles setup is needed. Open the target repository and give your agent this prompt:
+
+```text
+Adopt https://raw.githubusercontent.com/McFalljb/dotfiles/main/testing.md
+as this repository's testing standard. Follow its adoption steps, preserve
+stronger local rules, and report what you verified and what remains untested.
+```
+
 ## Nix Operations
 
 ### macOS (`nix-darwin`)
