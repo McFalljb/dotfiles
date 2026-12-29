@@ -58,9 +58,11 @@ Pair **always** (no double allocation) with **sometimes** (two callers actually 
 
 ### 3. Exhaust small domains or ask for a counterexample
 
-For a saturating byte increment, compare the real function on all 256 inputs with `min(255, x + 1)` in wider arithmetic. Wrapping at 255 is easy to miss by sampling. For larger discrete domains, an SMT solver can search for an input where candidate and specification disagree.
+For a saturating byte increment, compare the real function on all 256 inputs with `min(255, x + 1)` in wider arithmetic. Wrapping at 255 is easy to miss by sampling. For larger discrete domains, ask an SMT solver such as Z3 or Bitwuzla whether any input makes the implementation's bit-vector expression disagree with the specification.
 
-Match widths, signedness, overflow and preconditions. Confirm the assumptions admit meaningful inputs, especially boundaries. Pin the solver version and set a tight time budget. A timeout or `unknown` is inconclusive, never a pass. No counterexample proves only the encoded claim. Bind it to actual code through output comparisons in CI. A discrete proof does not cover floating-point rounding, compiler behavior or a foreign function interface. Exercise those boundaries directly. If tools are unavailable, run a bounded sweep and state the gap.
+Match widths, signedness, overflow and preconditions. Confirm the assumptions admit meaningful inputs, especially boundaries. Pin the solver version and budget each query (start with 5 seconds). A timeout, `unknown` or unavailable solver **fails a required proof gate**. A bounded sweep can aid diagnosis, never substitute for that gate.
+
+An unsatisfiable counterexample query proves only the encoded claim. Compare real outputs in CI. A discrete proof doesn't cover floating-point rounding, compiler behavior or foreign calls. Test those boundaries directly. For changing user experiences, check observable interactions rather than formalizing incidental layout.
 
 ### 4. Generate inputs and compare independently
 
@@ -70,9 +72,12 @@ Match widths, signedness, overflow and preconditions. Confirm the assumptions ad
 
 ### 5. Model one protocol rule and check real traces
 
-For “an acknowledged write survives restart,” distinguish pending and durable writes, allow crashes between steps and require a reachable acknowledgement → crash → readback trace. Bound participants, operations and failures. Explore the small schedules directly or use a protocol model such as TLA+ or Quint.
+For “an acknowledged write survives restart,” start with one writer, one key, one write and at most one crash. Distinguish pending and durable writes. Allow crashes between steps and require a reachable acknowledgement → crash → readback trace. Explore the schedules directly or model just this rule in TLA+ or Quint. Bind the model to code in CI in one of two directions:
 
-Map model events to observable operations, results and ordering. In CI, replay model traces against the implementation and compare outputs, or check recorded implementation events against legal model transitions. Fail on unmapped events, illegal steps or zero relevant traces. Prefer existing events or small test hooks over invasive tracing that changes scheduling. Record bounds and excluded failures. Conformance of sampled traces is not proof of every execution.
+- **Replay (model → code):** drive real operations in the modeled order, force the crash at the selected step and compare the observed acknowledgement and readback with the model's predictions.
+- **Trace checking (code → model):** record real operations, results and ordering. Require a legal sequence of model transitions that explains the entire trace, not just each event in isolation.
+
+Fail on unmapped events, mismatches or zero relevant traces. Prefer existing events or small test hooks over invasive tracing that changes scheduling. Record bounds and excluded failures. Conformance of sampled traces is not proof of every execution.
 
 ### 6. Simulate deterministically, then cross the real boundary
 
@@ -99,13 +104,14 @@ Keep a thin **real journey** blocking on affected platforms where a simulator co
 
 Use the repository's existing runner. These are examples of what to measure, not required dependencies or commands.
 
-| Stack | Example |
-| --- | --- |
-| TypeScript / Node / UI | Parse a response into a tagged state. Drive two requests with controlled promises, resolve the older one last and check the visible result still belongs to the newer one. Confirm both completed. Keep one real browser journey. |
-| Python | Generate shopping-cart edits and compare totals after each edit with a plain integer-cents ledger. Shrink a failing sequence by dropping edits and reducing quantities. Replay it as a fixed input. |
-| Rust | Represent ownership transitions with an enum. In a compiled test, enumerate short handle histories against a map, including reuse after release. Check stale handles cannot mutate the new owner. |
-| Go | Coordinate workers through channels at the commit boundary. Cancel before and after commit, observe the documented result and count durable writes. Run the affected test with the race detector where supported. |
-| C / C++ | Exhaust a small packed field against an independent wider integer calculation. Check known byte layouts across the public interface and run the affected target under available memory and undefined-behavior sanitizers. |
+| Stack | Example | Optional tools |
+| --- | --- | --- |
+| TypeScript / Node / UI | Control two promises. Resolve the older request last, confirm both completed and check the UI still shows the newer result. | fast-check for request sequences; Playwright for a real browser journey. |
+| Python | Compare shopping-cart edits with an integer-cents ledger after each step. Shrink a failure to a short sequence and replay it. | Hypothesis for stateful generation and shrinking. |
+| Rust | Compare handle histories with a reference map. After slot reuse, a stale handle must not mutate the new owner. | proptest for histories; Kani for bounded checks of the handle logic. |
+| Go | Use channels to cancel before and after commit. Check the documented result and count durable writes. | rapid for operation sequences; Go race detector for data races on executed paths, not transaction correctness. |
+| C / C++ | Exhaust a packed field against wider arithmetic. Check known layouts and malformed buffers at the public decoder. | libFuzzer for decoder inputs; AddressSanitizer for memory errors, UndefinedBehaviorSanitizer for undefined operations, ThreadSanitizer in a separate race-checking build; CBMC for bounded C assertions. |
+| Odin | Replay a seeded scene at a fixed timestep. Count contacts and compare a simple collision with its expected outcome within tolerance. | Odin's native test runner for a headless simulation; a real frame on the target renderer for a smoke check. |
 
 ## Worked example: one shared slot
 
@@ -123,9 +129,11 @@ Deliberately assign B while returning `busy`. A status and occupancy check at th
 
 Target **under 1 minute locally** and **under 5 minutes in pull request CI**. Improve an existing suite in this order:
 
-1. **Remove runner waste first.** Measure setup, build and test time separately. Require CI cache restore keys. Build once, then shard. Use virtual time and wait for events. Lint against raw test sleeps. Use timeouts only to catch hangs, not as speed assertions. List the five slowest tests in the run footer.
+1. **Remove runner waste first.** Measure setup, build and test time separately. Require CI cache restore keys. Build once, then shard. Use virtual time and wait for events. Lint against raw test sleeps. Use test-runner timeouts to catch hangs, not as speed assertions. Solver queries have separate budgets. List the five slowest tests in the run footer.
 2. **Prove overlap, then prune.** Map each old guarantee and fault to its replacement. On the same revision, blocking tier and platforms, run both checks separately: both must fail for the intended reason on the historical bug or mutation and pass without it. Delete proven duplicates in this change; keep unique or uncertain cases. Compare test counts, runtime and diff size under comparable conditions. Never weaken bounds, quarantine failures or replace a blocking check with a nightly one.
 3. **Separate depth and track trends.** Start fast checks with fixed edges and 20–32 seeded cases; adjust to observed faults. Reserve long sweeps, fuzzing and full mutation runs for nonblocking deep or nightly jobs. Promote minimized failures to deterministic fast regressions. Track runtime, suite size and faults caught over time. Use coverage to find gaps, not as a substitute for fault detection.
+
+**Applying this to the shared slot:** First, reuse the compiled test binary, not mutable slot state. Then remove a standalone three-step takeover regression only if the blocking history check reproduces its failure and passes after repair on every affected platform. Keep the simultaneous-claim test: sequential histories cannot expose two callers winning a race. Run additional long histories nightly and track new faults and runtime.
 
 ## Acceptance and review
 
