@@ -25,7 +25,7 @@
 - **Scope checks to the change.** Run targeted lint, type and test filters. Confirm exit zero and that the intended tests ran (nonzero, not skipped) on the exact revision and platform reported. Leave full suites to CI unless the change is cross-cutting (shared core, build/test infrastructure or wire contracts). Report gaps; don't rerun wide suites after every fix.
 - **Contract first.** State observable behavior from requirements before reading internals. Prefer general properties over duplicate examples. Encode invariants as O(1) write-site assertions or a `check()` invoked automatically by tests and simulations.
 - **Prove checks work.** Pair `always` safety with `sometimes` reachability for refusals and recovery. Show red on the bug or a deliberate mutation, shrink failures, then show green. Remove proven duplicates on the same tier and platforms; never weaken bounds or quarantine failures.
-- **Keep defaults fast.** Target <1 min local and <5 min PR CI. Use virtual time, not raw sleeps. Reserve long sweeps for nonblocking deep runs.
+- **Keep defaults fast.** Target <1 min local and <5 min PR CI. Use virtual time and lint against raw test sleeps. Require CI cache restore keys; build once, then shard. Always list the five slowest tests in the footer. Use timeouts only to catch hangs. Reserve long sweeps for nonblocking deep runs.
 - **For non-trivial verification or suite pruning**, open `agents/skills/verification-audit/SKILL.md` in the repo or `${DECKHAND_HOME:-$HOME/Deckhand}/skills/verification-audit/SKILL.md` after setup. Its sibling handbook covers method selection, examples and budgets.
 
 ## Tools, Docs & Background Work
