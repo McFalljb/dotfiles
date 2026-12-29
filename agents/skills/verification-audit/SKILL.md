@@ -1,32 +1,21 @@
 ---
 name: verification-audit
-description: "Design high-signal invariants, property/small-scope/SMT checks, and prune slow or redundant example tests using the modern verification handbook."
-version: 4
+description: "Use when designing checks for a non-trivial contract or pruning a slow, brittle or redundant test suite."
+version: 5
 created_by: agent
 status: active
 locked: false
 pinned: false
 usage_count: 0
 last_used_ts: 0
-evidence: "Deckhand telemetry showed build.sh test p50 regressed +995% (7s -> 78s) and tdd skill had 0 uses; aligns skills with updated AGENTS.md Verification & Testing rules."
 ---
 
-# Verification Audit & Test-Suite Pruning
+# Verification audit
 
-Use this skill when designing verification for a non-trivial change or shrinking a slow, bloated, or brittle test suite (replaces generic example-heavy TDD). Reference `~/workspace/Notes/Library/Software/Systems-and-Engineering/sources/modern-verification-handbook.md` for deeper patterns.
+Open the relevant section of the [verification handbook](handbook.md) beside this file for method selection, worked examples, speed budgets or pruning evidence.
 
-1. Read the requirements/docs first (before implementation internals) and verify the public contract or invariant in writing so tests check observable boundaries rather than mirroring private helpers.
-2. Put invariants in production code first: add O(1) write-site assertions or a `check()` verifier invoked automatically by tests and simulations.
-3. Choose the strongest, smallest oracle for the domain:
-   - Pure math, bounds, bit-packing, or policy rules: tiny SMT proof (Z3) or exhaustive small-domain sweep.
-   - Tricky stateful lifecycles (caches, undo/redo, queues, eviction): compiled small-scope exhaustive search over 2–3 objects to depth 2–4 against a simple reference twin + `check()`.
-   - Behavioral contracts: 1–3 general properties (round-trip, idempotence, refusal-preserves-state, metamorphic relations) paired with `always` safety and `sometimes` reachability counters.
-   - Concurrency or crash recovery: tiny single-aspect, CI-bound Quint/TLA+ spec with trace replay or validation (never unbound write-once specs).
-4. Prove the check has teeth: assert it fails on the real bug or kills a deliberate mutant, and shrink any failing sequence to minimal steps before pinning.
-5. Prune subsumed bloat in the same change: verify the stronger invariant/property catches every fault the old examples caught on the same blocking tier and platforms, then delete the redundant example tests (`git diff --stat` to confirm net reduction; never weaken bounds or quarantine failures).
-6. Run only the targeted test filter covering what you changed (e.g. `odin test <pkg> -define:ODIN_TEST_NAMES=<name>` or `npx vitest run <file>`) and verify exit 0; leave full suite sweeps to CI and report runtime/count deltas plainly.
-
-## Error Recovery
-- If a mutant survives a new property or test, strengthen the oracle or add a `sometimes` reachability assertion rather than stacking duplicate examples.
-- If a full test suite is slow (e.g. build/test lock contention), isolate the single package/test filter first and log suite runtime regressions as a separate cleanup item.
-- If formal tooling (Z3/Quint) is unavailable in the environment, fall back to a compiled small-domain exhaustive sweep and note the gap.
+1. **Write the contract.** Before reading internals, use requirements to name the public action, expected result, side effects and what must survive refusal. Reproduce reported bugs first.
+2. **Choose a check.** Name the fault it should catch. Use a direct example, general property, small reference comparison or a real integration journey where the risk crosses components. Bind formal checks to implementation traces or outputs in CI. Put cheap invariants at writes; run expensive `check()` verifiers automatically in tests and simulations.
+3. **Show it works.** Require both safety (`always`) and evidence the important paths ran (`sometimes`). Get a failure on the bug or a deliberate mutation for the intended reason. If it survives, check reachability, then strengthen the assertion. Shrink to a replayable witness, remove the mutation or fix the bug and show green.
+4. **Prune only with evidence.** Match old guarantees and faults against the replacement on the same blocking tier and platforms. Delete proven duplicates in this change; keep uncertain cases. Compare counts, runtime and `git diff --stat`.
+5. **Verify and report.** Run the narrowest relevant lint, type and test filters on the final revision. Confirm exit zero and a nonzero count of intended tests run, not just discovered. Report revision, platform, exact commands, counts, duration, red/green evidence and gaps. Leave broad sweeps to CI unless cross-cutting risk warrants them. If blocked by tooling or contention, isolate one package or use a bounded sweep and state what it did not cover.

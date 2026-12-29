@@ -33,6 +33,8 @@ Useful flags:
 | `agents/claude/skills/*` | `~/.claude/skills/` | Symlink |
 | `agents/skills.json` | `~/.agents/skills/` (via `npx skills`) | External skill packs (`mattpocock/skills`, `vercel-labs/skills`) |
 
+For test design or suite pruning, start with [verification-audit](skills/verification-audit/SKILL.md) or read the [verification handbook](skills/verification-audit/handbook.md). Setup installs both under `${DECKHAND_HOME:-$HOME/Deckhand}/skills/verification-audit/`, even with `--skip-skills`.
+
 ## What is NEVER stored here
 
 - Credentials / auth (`~/.pi/agent/auth.json`, `~/.claude/.credentials.json`, API keys, tokens)
